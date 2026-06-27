@@ -40,6 +40,7 @@ class ClaudeCodeAgent(AgentProtocol):
         cmd: list[str] = [
             self.binary_name,
             "-p",                        # print mode (non-interactive TUI)
+            "--verbose",                 # required for --output-format=stream-json
             "--output-format", "stream-json",
             "--bare",
         ]
