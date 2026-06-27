@@ -76,6 +76,10 @@ class AgentConfig(BaseModel):
         default=1.0,
         description="Delay between restart attempts",
     )
+    http_prompt_port: int | None = Field(
+        default=None,
+        description="Port for HTTP prompt callback server. If None, uses SNOWCLI_HTTP_PROMPT_PORT env var (default 8765).",
+    )
 
 
 # ── Session state ──────────────────────────────────────────────────
