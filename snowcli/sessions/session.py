@@ -4,6 +4,8 @@ import asyncio
 import logging
 import os
 import signal
+import shutil
+import sys
 from datetime import datetime, timezone
 
 from snowcli.sessions import models as _models
@@ -253,14 +255,36 @@ class AgentSession:
 
             logger.info("Launching %s session %s: %s", self.agent_type, self.session_id[:8], " ".join(cmd))
 
-            self.process = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=self.project_path,
-                env=env,
-            )
+            # Detect if first command is a .cmd/.bat file (Windows only)
+            # asyncio.create_subprocess_exec cannot directly execute .CMD files
+            use_shell = False
+            if os.name == 'nt' and cmd:
+                first_cmd = cmd[0]
+                full_path = shutil.which(first_cmd) or first_cmd
+                if full_path.lower().endswith(('.cmd', '.bat')):
+                    use_shell = True
+                    logger.debug("Detected .cmd/.bat file, using shell=True: %s", full_path)
+
+            if use_shell:
+                # Use shell=True for .cmd/.bat files
+                self.process = await asyncio.create_subprocess_exec(
+                    *cmd,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    cwd=self.project_path,
+                    env=env,
+                    shell=True,
+                )
+            else:
+                self.process = await asyncio.create_subprocess_exec(
+                    *cmd,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    cwd=self.project_path,
+                    env=env,
+                )
             self.process_pid = self.process.pid
 
             from snowcli.communication.output_reader import start_output_readers

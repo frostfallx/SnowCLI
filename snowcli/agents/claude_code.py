@@ -57,7 +57,10 @@ class ClaudeCodeAgent(AgentProtocol):
             cmd.extend(["--max-turns", str(config.max_turns)])
 
         # Add permission prompt tool HTTP callback if configured
-        port = os.environ.get("SNOWCLI_HTTP_PROMPT_PORT", "8765")
+        if config.http_prompt_port is not None:
+            port = config.http_prompt_port
+        else:
+            port = int(os.environ.get("SNOWCLI_HTTP_PROMPT_PORT", "8765"))
         prompt_tool_url = f"http://127.0.0.1:{port}/prompt"
         cmd.extend(["--permission-prompt-tool", prompt_tool_url])
 
